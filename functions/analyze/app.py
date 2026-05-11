@@ -1,5 +1,6 @@
 import json
 import logging
+from datetime import datetime
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -37,9 +38,6 @@ def calc_composite(item):
 
 
 def check_value_opportunity(item):
-    tech = item.get("technical_score", 50)
-    fund = item.get("fundamental_score", 50)
-
     drop = item.get("drop_from_high", 0)
     pe = item.get("pe")
     sector_pe = item.get("sector_pe_avg", 20)
@@ -60,7 +58,7 @@ def check_value_opportunity(item):
     if current_ratio and current_ratio > 1.5:
         conditions.append(f"Strong balance (CR {current_ratio})")
 
-    is_opportunity = len(conditions) >= 3 and fund >= 50
+    is_opportunity = len(conditions) >= 3 and item.get("fundamental_score", 50) >= 50
 
     return is_opportunity, conditions
 
@@ -76,6 +74,7 @@ def build_reasons(item):
 
 def handler(event, context):
     scores = event.get("scores", [])
+    date = datetime.utcnow().strftime("%Y-%m-%d")
     results = []
 
     for item in scores:
@@ -102,7 +101,12 @@ def handler(event, context):
             "change_pct": item.get("change_pct"),
             "sector": item.get("sector"),
             "market_cap": item.get("market_cap"),
-            "date": event.get("date", ""),
+            "pe": item.get("pe"),
+            "sector_pe_avg": item.get("sector_pe_avg"),
+            "revenue_growth": item.get("revenue_growth"),
+            "current_ratio": item.get("current_ratio"),
+            "drop_from_high": item.get("drop_from_high"),
+            "date": date,
         })
 
-    return {"signals": results, "count": len(results)}
+    return {"signals": results, "count": len(results), "date": date}
